@@ -1,6 +1,8 @@
 require('dotenv').config()
 const express = require('express')
 const mongoose = require('mongoose')
+const session = require('express-session')
+const MongoStore = require('connect-mongo')
 const authRoutes = require('./routes/authRoutes')
 const app = express()
 
@@ -11,6 +13,21 @@ mongoose.connect(process.env.MONGO_URI)
   .catch(err => console.error(`Gagal terhubung ke MongoDB.\nError : ${err}`))
 
 app.use('/api/auth', authRoutes)
+
+app.use(session({
+  secret: process.env.SESSION_SECRET || 'fallback_secret_change_in_production',
+  resave: false,
+  saveUninitialized: false,
+  store: MongoStore.create({
+    mongoUrl: process.env.MONGO_URI,
+    collectionName: 'session'
+  }),
+  cookie: {
+    maxAge: 1000 * 60 * 60,
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production'
+  }
+}))
 
 app.listen(process.env.PORT, () => {
   console.log(`Server is running in http://localhost:${process.env.PORT}\n`)
